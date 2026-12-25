@@ -1,0 +1,29 @@
+<div class="layout">
+  <div class="fuel-map map" data-left="250"></div>
+  <div class="fuel-panel flex flex--col flex--left flex--between p--5">
+      {% if petrol %}
+      <div class="flex flex--col flex--left">
+        <span class="label">{{ petrol.name }}</span>
+        <span class="value value--large value--tnums">{{ petrol.price }}</span>
+        <span class="title title--small">{{ petrol.station }}</span>
+        <span class="label">{{ petrol.town }}{% if petrol.km != "" %}, {{ petrol.km }}{% endif %}</span>
+        <span class="label label--small mt--2">Lo normal: {{ petrol.median }}</span>
+        <span class="label label--small">{{ petrol.change }}</span>
+      </div>
+      {% endif %}
+      {% if lpg %}
+      <div class="flex flex--col flex--left">
+        <span class="label">{{ lpg.name }}</span>
+        <span class="value value--large value--tnums">{{ lpg.price }}</span>
+        <span class="title title--small">{{ lpg.station }}</span>
+        <span class="label">{{ lpg.town }}{% if lpg.km != "" %}, {{ lpg.km }}{% endif %}</span>
+        <span class="label label--small mt--2">Lo normal: {{ lpg.median }}</span>
+        <span class="label label--small">{{ lpg.change }}</span>
+      </div>
+      {% endif %}
+      {% if petrol == nil and lpg == nil %}
+      <span class="title">Sin gasolineras en esta zona</span>
+      {% endif %}
+      <span class="label label--small">Precios del {{ updated }}</span>
+  </div>
+</div>

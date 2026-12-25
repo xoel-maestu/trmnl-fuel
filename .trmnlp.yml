@@ -1,0 +1,9 @@
+---
+watch:
+  - src
+  - .trmnlp.yml
+custom_fields:
+  province: "28"
+  near: "40.4168,-3.7038"
+  radius: "15"
+time_zone: Europe/Madrid

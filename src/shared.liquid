@@ -1,0 +1,75 @@
+<script src="https://trmnl.com/js/maplibre-gl/5.24.0/maplibre-gl.js"></script>
+<link href="https://trmnl.com/js/maplibre-gl/5.24.0/maplibre-gl.css" rel="stylesheet">
+<style>
+  .fuel-map { position: absolute; inset: 0; }
+  .fuel-tag { position: absolute; z-index: 5; padding: 2px 7px; border: 2px solid #000; outline: 2px solid #fff; background: #fff; white-space: nowrap; }
+  .fuel-tag--petrol { background: #000; }
+  .fuel-tag--petrol span { color: #fff; }
+  .fuel-tag--best { padding: 3px 9px; z-index: 6; }
+  .fuel-lines { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; }
+  .fuel-panel { position: absolute; left: 0; top: 0; bottom: 0; width: 250px; z-index: 7; background: #fff; border-right: 2px solid #000; }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (!{{ answered | default: false }}) { window.TRMNL_SKIP_SCREEN_GENERATION = true; return; }   // keep the last prices
+  var box = document.querySelector(".fuel-map");
+  if (!box) return;
+  var near = {{ near | json }}, stations = [];
+  {% if lpg %}{{ lpg.tags | json }}.forEach(function (t, i) { stations.push({ at: [t[0], t[1]], text: t[2], best: !i, kind: "lpg" }); });{% endif %}
+  {% if petrol %}{{ petrol.tags | json }}.forEach(function (t, i) { stations.push({ at: [t[0], t[1]], text: t[2], best: !i, kind: "petrol" }); });{% endif %}
+  if (!stations.length) return;
+  box.id = "fuel-map";
+
+  // The price is the marker. Tags that would cover each other move apart and keep a line to their place.
+  function place(map) {
+    var W = box.clientWidth, H = box.clientHeight, left = Number(box.dataset.left || 0);
+    var layer = document.createElement("div"); layer.className = "fuel-layer"; box.parentNode.appendChild(layer);
+    var tags = stations.map(function (s) {
+      var p = map.project(s.at), el = document.createElement("div");
+      el.className = "fuel-tag" + (s.kind === "petrol" ? " fuel-tag--petrol" : "") + (s.best ? " fuel-tag--best" : "");
+      el.innerHTML = '<span class="value value--tnums value--' + (s.best ? "small" : "xxsmall") + '">' + s.text + "</span>"; layer.appendChild(el);
+      return { el: el, px: p.x, py: p.y, x: p.x, y: p.y - 26, w: el.offsetWidth / 2 + 4, h: el.offsetHeight / 2 + 4 };
+    });
+    // Start leaning away from the middle of the group, so a crowd opens in two columns and not in a tower.
+    var middle = tags.reduce(function (sum, t) { return sum + t.px; }, 0) / tags.length;
+    tags.slice().sort(function (a, b) { return a.py - b.py; }).forEach(function (t, i) {
+      var crowd = tags.some(function (o) { return o !== t && Math.hypot(o.px - t.px, o.py - t.py) < 45; });
+      if (crowd) t.x += (Math.abs(t.px - middle) > 40 ? (t.px > middle ? 1 : -1) : i % 2 ? 1 : -1) * 38;
+    });
+    for (var round = 0; round < 200; round++) {
+      tags.forEach(function (a, i) {
+        tags.slice(i + 1).forEach(function (b) {
+          var ox = a.w + b.w - Math.abs(a.x - b.x), oy = a.h + b.h - Math.abs(a.y - b.y);
+          if (ox <= 0 || oy <= 0) return;
+          var sx = a.x < b.x ? 1 : -1, sy = a.y < b.y ? 1 : -1;
+          if (oy <= ox) { a.y -= sy * oy / 2; b.y += sy * oy / 2; } else { a.x -= sx * ox / 2; b.x += sx * ox / 2; }
+        });
+      });
+      tags.forEach(function (t) { t.x = Math.max(left + t.w, Math.min(W - t.w, t.x)); t.y = Math.max(t.h, Math.min(H - t.h - 18, t.y)); });
+    }
+    var lines = "";
+    tags.forEach(function (t) {
+      t.el.style.left = Math.round(t.x - t.w + 4) + "px"; t.el.style.top = Math.round(t.y - t.h + 4) + "px";
+      var line = '<path d="M' + t.px + " " + t.py + "L" + t.x + " " + t.y + '" ';
+      lines += line + 'stroke="#fff" stroke-width="6"/>' + line + 'stroke="#000" stroke-width="2"/><circle cx="' + t.px + '" cy="' + t.py + '" r="4" stroke="#fff" stroke-width="2"/>';
+    });
+    if (near) { var n = map.project(near); lines += '<path d="M' + (n.x - 9) + " " + n.y + "h18M" + n.x + " " + (n.y - 9) + 'v18" stroke="#fff" stroke-width="8"/><path d="M' + (n.x - 8) + " " + n.y + "h16M" + n.x + " " + (n.y - 8) + 'v16" stroke="#000" stroke-width="3"/>'; }
+    layer.insertAdjacentHTML("afterbegin", '<svg class="fuel-lines" viewBox="0 0 ' + W + " " + H + '">' + lines + "</svg>");
+  }
+
+  var tries = 0;
+  (function ready() {
+    if (!(window.TRMNLMaps && window.maplibregl)) { if (++tries < 60) setTimeout(ready, 50); return; }
+    var left = Number(box.dataset.left || 0), points = stations.map(function (s) { return s.at; });
+    TRMNLMaps.watch("fuel-map", function () {
+      var map = new maplibregl.Map(TRMNLMaps.options({ el: "fuel-map", preset: "outline", center: points[0], zoom: 10 }));
+      TRMNLMaps.fit(map, near ? points.concat([near]) : points, { padding: { left: left + 50, right: 50, top: 56, bottom: 44 }, maxZoom: 13 });
+      map.once("load", function () {
+        document.querySelectorAll(".fuel-layer").forEach(function (l) { l.remove(); });
+        place(map);
+      });
+      return map;
+    });
+  })();
+});
+</script>
