@@ -63,7 +63,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var left = Number(box.dataset.left || 0), points = stations.map(function (s) { return s.at; });
     TRMNLMaps.watch("fuel-map", function () {
       var map = new maplibregl.Map(TRMNLMaps.options({ el: "fuel-map", preset: "outline", center: points[0], zoom: 10 }));
-      TRMNLMaps.fit(map, near ? points.concat([near]) : points, { padding: { left: left + 50, right: 50, top: 56, bottom: 44 }, maxZoom: 13 });
+      TRMNLMaps.fit(map, near ? points.concat([near]) : points, { padding: { left: left + 80, right: 70, top: 56, bottom: 44 }, maxZoom: 13 });
       map.once("load", function () {
         document.querySelectorAll(".fuel-layer").forEach(function (l) { l.remove(); });
         place(map);

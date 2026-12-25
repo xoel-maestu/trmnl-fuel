@@ -22,7 +22,7 @@
       </div>
       {% endif %}
       {% if petrol == nil and lpg == nil %}
-      <span class="title">Sin gasolineras en esta zona</span>
+      <span class="title">{% if answered %}Sin gasolineras en esta zona{% else %}Sin datos de precios{% endif %}</span>
       {% endif %}
       <span class="label label--small">Precios del {{ updated }}</span>
   </div>

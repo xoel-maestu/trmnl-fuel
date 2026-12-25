@@ -1,19 +1,19 @@
 <div class="layout layout--col layout--left gap--medium">
   {% if petrol %}
-  <div class="flex flex--col">
+  <div class="flex flex--col flex--left">
     <span class="label">{{ petrol.name }}</span>
     <span class="value value--tnums">{{ petrol.price }}</span>
     <span class="label label--small" data-clamp="1">{{ petrol.station }}, {{ petrol.town }}</span>
   </div>
   {% endif %}
   {% if lpg %}
-  <div class="flex flex--col">
+  <div class="flex flex--col flex--left">
     <span class="label">{{ lpg.name }}</span>
     <span class="value value--tnums">{{ lpg.price }}</span>
     <span class="label label--small" data-clamp="1">{{ lpg.station }}, {{ lpg.town }}</span>
   </div>
   {% endif %}
   {% if petrol == nil and lpg == nil %}
-      <span class="title">Sin gasolineras en esta zona</span>
+      <span class="title">{% if answered %}Sin gasolineras en esta zona{% else %}Sin datos de precios{% endif %}</span>
       {% endif %}
 </div>
